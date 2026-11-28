@@ -218,7 +218,7 @@ export function GameLobby() {
         <span className={`absolute top-1 right-1 w-2 h-2 rounded-full ${activeColor.dot}`} />
       )}
       <p className="text-lg mb-0.5">{icon}</p>
-      <p className="text-xs font-bold text-white leading-tight">{label}</p>
+      <p className="text-xs font-bold text-white leading-tight break-words hyphens-auto">{label}</p>
     </button>
   );
 
@@ -234,9 +234,9 @@ export function GameLobby() {
     const allOff = cards.every((c) => !isEnabled(c));
     return (
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-gray-400 font-semibold">{label}</p>
-          <div className="flex gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-gray-400 font-semibold min-w-0">{label}</p>
+          <div className="flex gap-1 shrink-0">
             <button
               onClick={() => setGroupAll(cards, true)}
               disabled={allOn}

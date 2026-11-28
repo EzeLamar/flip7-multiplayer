@@ -409,7 +409,7 @@ export function GameBoard({
           {/* Event card */}
           <div
             className={cn(
-              "relative rounded-3xl px-8 py-6 text-center animate-event-popup",
+              "relative rounded-3xl px-6 sm:px-8 py-6 text-center animate-event-popup max-w-[calc(100vw-2rem)] break-words",
               "backdrop-blur-xl border-2",
               EVENT_CONFIG[broadcastEvent.type].bg,
               EVENT_CONFIG[broadcastEvent.type].border,
@@ -457,7 +457,7 @@ export function GameBoard({
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <div className="flex items-center gap-2">
                 <span className="text-xs uppercase tracking-widest text-gray-500">{t.room}</span>
                 <span className="font-mono text-green-400 font-bold tracking-widest text-sm">
@@ -545,7 +545,7 @@ export function GameBoard({
 
         {/* Game Controls */}
         <div className="flex flex-col items-center gap-3 mt-1">
-          <div className="flex justify-center items-center gap-4">
+          <div className="flex w-full justify-center items-center gap-3 sm:gap-4">
             <Button
               onClick={handleDrawCard}
               disabled={
@@ -554,7 +554,7 @@ export function GameBoard({
                 isLoading
               }
               className={cn(
-                "h-12 px-8 text-base font-bold rounded-xl transition-all duration-200",
+                "h-12 flex-1 max-w-[200px] px-4 sm:px-8 text-base font-bold rounded-xl transition-all duration-200 whitespace-nowrap",
                 "bg-gradient-to-r from-cyan-500 to-blue-600",
                 "hover:from-cyan-400 hover:to-blue-500 hover:scale-105",
                 "shadow-[0_0_15px_rgba(6,182,212,0.4)] hover:shadow-[0_0_25px_rgba(6,182,212,0.6)]",
@@ -567,7 +567,7 @@ export function GameBoard({
               onClick={handleStopDrawCard}
               disabled={blockStopButton()}
               className={cn(
-                "h-12 px-8 text-base font-bold rounded-xl transition-all duration-200",
+                "h-12 flex-1 max-w-[200px] px-4 sm:px-8 text-base font-bold rounded-xl transition-all duration-200 whitespace-nowrap",
                 "bg-gradient-to-r from-red-600 to-rose-600",
                 "hover:from-red-500 hover:to-rose-500 hover:scale-105",
                 "shadow-[0_0_15px_rgba(239,68,68,0.4)] hover:shadow-[0_0_25px_rgba(239,68,68,0.6)]",
