@@ -8,6 +8,7 @@ const inter = Inter({ subsets: ["latin"] });
 const display = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-display",
+  adjustFontFallback: false,
   display: "swap",
 });
 
