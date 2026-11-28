@@ -207,7 +207,7 @@ export function GameLobby() {
     <button
       onClick={() => setSelectedMode(mode)}
       className={cn(
-        "relative rounded-xl p-2.5 text-center transition-all duration-200 w-full",
+        "relative rounded-xl px-1.5 py-2.5 text-center transition-all duration-200 w-full",
         "border-2 focus:outline-none",
         selectedMode === mode
           ? `${activeColor.border} ${activeColor.bg} ${activeColor.shadow}`
@@ -218,7 +218,7 @@ export function GameLobby() {
         <span className={`absolute top-1 right-1 w-2 h-2 rounded-full ${activeColor.dot}`} />
       )}
       <p className="text-lg mb-0.5">{icon}</p>
-      <p className="text-xs font-bold text-white leading-tight break-words hyphens-auto">{label}</p>
+      <p className="text-[11px] sm:text-xs font-bold text-white leading-tight">{label}</p>
     </button>
   );
 
@@ -351,7 +351,7 @@ export function GameLobby() {
               <p className="text-xs text-purple-400 font-semibold tracking-widest uppercase text-center">
                 {t.gameMode}
               </p>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                 {modeBtn("classic", "🃏", t.modeClassic, {
                   border: "border-purple-400", bg: "bg-purple-500/20", dot: "bg-purple-400",
                   shadow: "shadow-[0_0_16px_rgba(168,85,247,0.4)]",
