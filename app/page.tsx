@@ -33,7 +33,7 @@ export default function Home() {
               FLIP<span className="text-purple-400">7</span>
             </h1>
           </div>
-          <p className="text-purple-300 text-sm md:text-base tracking-[0.3em] uppercase font-semibold opacity-80">
+          <p className="text-center text-purple-300 text-sm md:text-base tracking-[0.3em] uppercase font-semibold opacity-80">
             {t.subtitle}
           </p>
           <div className="mt-1">

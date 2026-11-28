@@ -4,6 +4,7 @@ import { PlayingCard } from "@/components/playing-card";
 import { Player } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Heart } from "lucide-react";
+import { useLanguage } from "@/components/language-provider";
 
 interface PlayerInfoProps {
   player: Player;
@@ -20,6 +21,7 @@ export function PlayerInfo({
   isDisableCardsSelection = false,
   handleClickCard = (_cardIndex: number) => {},
 }: PlayerInfoProps) {
+  const { t } = useLanguage();
   const isCurrentTurn = player.id === currentPlayer?.id;
   const isStopped = player.status === "stop";
 
@@ -56,18 +58,18 @@ export function PlayerInfo({
           </span>
           {isCurrentTurn && !isStopped && (
             <span className="text-xs text-purple-300 bg-purple-500/20 border border-purple-500/40 rounded-full px-2 py-0.5 font-semibold">
-              Your turn
+              {t.playerYourTurn}
             </span>
           )}
           {isStopped && (
             <span className="text-xs font-bold tracking-widest text-red-400 bg-red-500/20 border border-red-500/40 rounded-full px-2 py-0.5 uppercase">
-              Stopped
+              {t.playerStopped}
             </span>
           )}
           {player.secondChance && (
             <div className="flex items-center gap-1">
               <Heart fill="currentColor" className="w-3.5 h-3.5 text-red-400 animate-pulse" />
-              <span className="text-xs text-red-400 font-semibold">2nd Chance</span>
+              <span className="text-xs text-red-400 font-semibold">{t.playerSecondChance}</span>
             </div>
           )}
         </div>
@@ -97,7 +99,7 @@ export function PlayerInfo({
           />
         ))}
         {player.cards.length === 0 && player.status !== "stop" && (
-          <span className="text-xs text-gray-600 italic py-1">No cards yet</span>
+          <span className="text-xs text-gray-600 italic py-1">{t.playerNoCards}</span>
         )}
       </div>
     </div>
