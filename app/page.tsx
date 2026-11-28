@@ -17,28 +17,27 @@ export default function Home() {
       <div className="relative z-10 container mx-auto px-4 py-8">
         <GameLobby
           hero={
-            <>{/* Header */}
-          <div className="mb-8 flex flex-col items-center gap-3">
-            <div className="w-full flex justify-end mb-2">
-              <LanguageToggle />
-            </div>
-            <div className="flex items-center justify-center gap-4">
-              <h1
-                className="font-display text-6xl md:text-8xl font-extrabold tracking-wide text-white uppercase"
-                style={{
-                  textShadow: "0 0 40px rgba(139,92,246,0.35)",
-                }}
-              >
-                FLIP<span className="text-purple-400">7</span>
+            <header className="mb-8 flex flex-col items-center gap-3">
+              <div className="mb-2 flex w-full justify-end">
+                <LanguageToggle />
+              </div>
+              <h1 className="flex items-center justify-center gap-3 font-display text-6xl font-extrabold uppercase tracking-wide text-white md:text-8xl">
+                FLIP
+                <span
+                  aria-label="7"
+                  className="inline-grid h-[1.05em] w-[0.72em] rotate-6 place-items-center rounded-[0.12em] border-t-[0.16em] border-primary bg-paper text-[0.8em] leading-none text-primary shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
+                  style={{ color: "hsl(258 55% 38%)" }}
+                >
+                  7
+                </span>
               </h1>
-            </div>
-            <p className="text-center text-purple-300 text-sm md:text-base tracking-[0.3em] uppercase font-semibold opacity-80">
-              {t.subtitle}
-            </p>
-            <div className="mt-1">
-              <BuyMeACoffeeButton />
-            </div>
-          </div></>
+              <p className="text-center text-sm font-semibold uppercase tracking-[0.3em] text-muted-foreground md:text-base">
+                {t.subtitle}
+              </p>
+              <div className="mt-1">
+                <BuyMeACoffeeButton />
+              </div>
+            </header>
           }
         />
       </div>
