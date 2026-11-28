@@ -46,10 +46,10 @@ export function PlayerInfo({
       )}
     >
       {/* Header row */}
-      <div className="flex justify-between items-center mb-2">
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex justify-between items-start gap-2 mb-2">
+        <div className="flex items-center gap-x-2 gap-y-1 flex-wrap min-w-0">
           <span className={cn(
-            "text-base font-bold",
+            "text-base font-bold break-words min-w-0",
             isStopped ? "text-gray-400" : "text-white"
           )}>
             {player.name}
@@ -72,7 +72,7 @@ export function PlayerInfo({
           )}
         </div>
         <span className={cn(
-          "text-xl font-black",
+          "text-xl font-black shrink-0 whitespace-nowrap",
           isStopped ? "text-gray-500" : "text-yellow-300"
         )}>
           {player.score}
