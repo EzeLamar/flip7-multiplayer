@@ -1,7 +1,22 @@
 "use client";
 
+import type { CSSProperties } from "react";
+import {
+  ArrowLeftRight,
+  Clover,
+  Hand,
+  Heart,
+  LayoutGrid,
+  Layers,
+  PlusCircle,
+  Skull,
+  Snowflake,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 import { Card as CardType } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/components/language-provider";
 
 interface PlayingCardProps {
   card: CardType;
@@ -11,10 +26,33 @@ interface PlayingCardProps {
   className?: string;
 }
 
-interface CardStyle {
-  bg: string;
-  glow: string;
-  icon: string;
+interface SpecialStyle {
+  hue: number;
+  icon: LucideIcon;
+  label: string;
+}
+
+// Action cards keep their English names in both languages, like the board game.
+const SPECIALS: Record<string, SpecialStyle> = {
+  freeze: { hue: 190, icon: Snowflake, label: "Freeze" },
+  "flip three": { hue: 30, icon: Layers, label: "Flip 3" },
+  "second chance": { hue: 340, icon: Heart, label: "2nd chance" },
+  "flip four": { hue: 8, icon: LayoutGrid, label: "Flip 4" },
+  "just one more": { hue: 150, icon: PlusCircle, label: "One more" },
+  steal: { hue: 268, icon: Hand, label: "Steal" },
+  discard: { hue: 215, icon: Trash2, label: "Discard" },
+  swap: { hue: 172, icon: ArrowLeftRight, label: "Swap" },
+};
+
+const SPECIAL_NUMBERS: Record<string, { icon: LucideIcon; label: string; text: string; hue: number }> = {
+  "lucky 13": { icon: Clover, label: "Lucky", text: "13", hue: 48 },
+  "unlucky 7": { icon: Skull, label: "Unlucky", text: "7", hue: 0 },
+};
+
+/** Each number gets its own hue, like the physical game. */
+export function numberHue(value: string): number {
+  const n = parseInt(value, 10);
+  return Number.isNaN(n) ? 260 : (n * 29 + 10) % 360;
 }
 
 export function PlayingCard({
@@ -24,162 +62,111 @@ export function PlayingCard({
   isRepeated,
   className,
 }: PlayingCardProps) {
-  const getCardStyle = (value: string): CardStyle => {
-    if (card.type === "special") {
-      if (value === "freeze") {
-        return {
-          bg: "bg-gradient-to-br from-cyan-300 via-blue-400 to-blue-900",
-          glow: "shadow-[0_0_12px_rgba(6,182,212,0.6)]",
-          icon: "❄️",
-        };
-      }
-      if (value === "flip three") {
-        return {
-          bg: "bg-gradient-to-br from-yellow-400 via-orange-400 to-orange-700",
-          glow: "shadow-[0_0_12px_rgba(249,115,22,0.6)]",
-          icon: "🎴",
-        };
-      }
-      if (value === "second chance") {
-        return {
-          bg: "bg-gradient-to-br from-pink-400 via-red-500 to-rose-800",
-          glow: "shadow-[0_0_12px_rgba(236,72,153,0.6)]",
-          icon: "💖",
-        };
-      }
-      if (value === "flip four") {
-        return {
-          bg: "bg-gradient-to-br from-red-400 via-orange-500 to-red-800",
-          glow: "shadow-[0_0_12px_rgba(239,68,68,0.6)]",
-          icon: "🃏",
-        };
-      }
-      if (value === "just one more") {
-        return {
-          bg: "bg-gradient-to-br from-emerald-400 via-green-500 to-green-800",
-          glow: "shadow-[0_0_12px_rgba(16,185,129,0.6)]",
-          icon: "➕",
-        };
-      }
-      if (value === "steal") {
-        return {
-          bg: "bg-gradient-to-br from-violet-500 via-purple-600 to-purple-900",
-          glow: "shadow-[0_0_12px_rgba(139,92,246,0.6)]",
-          icon: "🫴",
-        };
-      }
-      if (value === "discard") {
-        return {
-          bg: "bg-gradient-to-br from-slate-400 via-gray-600 to-red-900",
-          glow: "shadow-[0_0_12px_rgba(100,116,139,0.6)]",
-          icon: "🗑️",
-        };
-      }
-      if (value === "swap") {
-        return {
-          bg: "bg-gradient-to-br from-teal-400 via-cyan-500 to-indigo-700",
-          glow: "shadow-[0_0_12px_rgba(20,184,166,0.6)]",
-          icon: "🔄",
-        };
-      }
-    }
+  const { t } = useLanguage();
+  const value = card.value;
 
-    if (card.type === "modifier") {
-      return {
-        bg: "bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-700",
-        glow: "shadow-[0_0_12px_rgba(234,179,8,0.6)]",
-        icon: "✨",
-      };
-    }
+  const special = card.type === "special" ? SPECIALS[value] : undefined;
+  const specialNumber = SPECIAL_NUMBERS[value];
+  const isModifier = card.type === "modifier";
 
-    // Number cards
-    const numberStyles: Record<string, CardStyle> = {
-      "12": { bg: "bg-gradient-to-br from-red-400 to-red-700", glow: "shadow-[0_0_10px_rgba(239,68,68,0.6)]", icon: "" },
-      "11": { bg: "bg-gradient-to-br from-blue-400 to-blue-700", glow: "shadow-[0_0_10px_rgba(59,130,246,0.6)]", icon: "" },
-      "10": { bg: "bg-gradient-to-br from-green-400 to-green-700", glow: "shadow-[0_0_10px_rgba(34,197,94,0.6)]", icon: "" },
-      "9":  { bg: "bg-gradient-to-br from-yellow-400 to-yellow-600", glow: "shadow-[0_0_10px_rgba(234,179,8,0.6)]", icon: "" },
-      "8":  { bg: "bg-gradient-to-br from-purple-400 to-purple-700", glow: "shadow-[0_0_10px_rgba(168,85,247,0.6)]", icon: "" },
-      "7":  { bg: "bg-gradient-to-br from-pink-400 to-pink-700", glow: "shadow-[0_0_10px_rgba(236,72,153,0.6)]", icon: "" },
-      "6":  { bg: "bg-gradient-to-br from-orange-400 to-orange-700", glow: "shadow-[0_0_10px_rgba(249,115,22,0.6)]", icon: "" },
-      "5":  { bg: "bg-gradient-to-br from-teal-400 to-teal-700", glow: "shadow-[0_0_10px_rgba(20,184,166,0.6)]", icon: "" },
-      "4":  { bg: "bg-gradient-to-br from-indigo-400 to-indigo-700", glow: "shadow-[0_0_10px_rgba(99,102,241,0.6)]", icon: "" },
-      "3":  { bg: "bg-gradient-to-br from-cyan-400 to-cyan-700", glow: "shadow-[0_0_10px_rgba(6,182,212,0.6)]", icon: "" },
-      "2":  { bg: "bg-gradient-to-br from-lime-400 to-lime-700", glow: "shadow-[0_0_10px_rgba(132,204,22,0.6)]", icon: "" },
-      "1":  { bg: "bg-gradient-to-br from-amber-400 to-amber-700", glow: "shadow-[0_0_10px_rgba(245,158,11,0.6)]", icon: "" },
-      "0":  { bg: "bg-gradient-to-br from-rose-400 to-rose-700", glow: "shadow-[0_0_10px_rgba(244,63,94,0.6)]", icon: "" },
-    };
+  let hue = numberHue(value);
+  let face = "bg-paper text-paper-ink";
+  let ring = "shadow-[0_6px_14px_rgba(0,0,0,0.4),0_0_0_1px_rgba(0,0,0,0.25)]";
+  let body: React.ReactNode;
 
-    if (value === "lucky 13") {
-      return { bg: "bg-gradient-to-br from-yellow-300 via-amber-400 to-yellow-600", glow: "shadow-[0_0_12px_rgba(234,179,8,0.8)]", icon: "🍀" };
-    }
-    if (value === "unlucky 7") {
-      return { bg: "bg-gradient-to-br from-gray-900 via-red-900 to-black", glow: "shadow-[0_0_12px_rgba(127,29,29,0.8)]", icon: "💀" };
-    }
-
-    return numberStyles[value] ?? { bg: "bg-gradient-to-br from-gray-600 to-gray-800", glow: "", icon: "" };
-  };
-
-  const getDisplayText = (value: string): string => {
-    if (value === "second chance") return "SC";
-    if (value === "freeze") return "FR";
-    if (value === "flip three") return "F3";
-    if (value === "flip four") return "F4";
-    if (value === "just one more") return "JOM";
-    if (value === "steal") return "STL";
-    if (value === "discard") return "DSC";
-    if (value === "swap") return "SWP";
-    if (value === "lucky 13") return "L13";
-    if (value === "unlucky 7") return "U7";
-    return value;
-  };
-
-  const style = getCardStyle(card.value);
-  const isLargeCard = className?.includes("w-16") || className?.includes("h-28");
+  if (special) {
+    hue = special.hue;
+    face = "bg-[#1a1633] text-white";
+    ring = "shadow-[0_6px_14px_rgba(0,0,0,0.4),0_0_0_2px_hsl(var(--h)_80%_62%)]";
+    const Icon = special.icon;
+    body = (
+      <div className="absolute inset-0 top-[10%] flex flex-col items-center justify-center gap-[6cqw]">
+        <Icon className="w-[42cqw] h-[42cqw]" strokeWidth={2.2} style={{ color: `hsl(${hue} 90% 72%)` }} />
+        <span
+          className="hidden [@container(min-width:40px)]:block text-[15cqw] font-semibold uppercase tracking-wide leading-none text-center px-1"
+          style={{ color: `hsl(${hue} 90% 85%)` }}
+        >
+          {special.label}
+        </span>
+      </div>
+    );
+  } else if (specialNumber) {
+    hue = specialNumber.hue;
+    face = value === "unlucky 7" ? "bg-[#2a0f14] text-white" : "bg-[#2b2108] text-white";
+    ring = "shadow-[0_6px_14px_rgba(0,0,0,0.4),0_0_0_2px_hsl(var(--h)_85%_55%)]";
+    const Icon = specialNumber.icon;
+    body = (
+      <div className="absolute inset-0 top-[10%] flex flex-col items-center justify-center gap-[2cqw]">
+        <Icon className="w-[26cqw] h-[26cqw]" strokeWidth={2.4} style={{ color: `hsl(${hue} 90% 65%)` }} />
+        <span
+          className="font-display font-extrabold text-[40cqw] leading-none tabular-nums"
+          style={{ color: `hsl(${hue} 90% 80%)` }}
+        >
+          {specialNumber.text}
+        </span>
+      </div>
+    );
+  } else if (isModifier) {
+    hue = 45;
+    face = "bg-[#2b2108] text-gold";
+    ring = "shadow-[0_6px_14px_rgba(0,0,0,0.4),0_0_0_2px_#c79212]";
+    body = (
+      <div className="absolute inset-0 top-[10%] flex items-center justify-center">
+        <span className="font-display font-extrabold text-[36cqw] leading-none tabular-nums text-gold">
+          {value}
+        </span>
+      </div>
+    );
+  } else {
+    body = (
+      <>
+        <div className="absolute inset-0 top-[10%] flex items-center justify-center">
+          <span
+            className="font-display font-extrabold text-[46cqw] leading-none tabular-nums"
+            style={{ color: `hsl(${hue} 60% 30%)` }}
+          >
+            {value}
+          </span>
+        </div>
+        <span
+          className="absolute left-[9cqw] bottom-[6cqw] hidden [@container(min-width:40px)]:block font-display font-extrabold text-[15cqw] leading-none tabular-nums"
+          style={{ color: `hsl(${hue} 60% 30%)` }}
+        >
+          {value}
+        </span>
+      </>
+    );
+  }
 
   return (
     <button
+      type="button"
       onClick={onClick}
       disabled={disabled}
+      aria-label={isRepeated ? `${value} (${t.cardRepeated})` : value}
+      style={{ "--h": hue, containerType: "size" } as CSSProperties}
       className={cn(
-        "rounded-xl flex flex-col items-center justify-center text-white font-bold",
-        "transform transition-all duration-200",
-        "hover:scale-110 hover:brightness-110",
-        "relative overflow-hidden",
-        style.bg,
-        !isRepeated && style.glow,
-        isRepeated && [
-          "animate-shake",
-          "border-2 border-red-400",
-          "shadow-[0_0_15px_rgba(239,68,68,0.8),0_0_30px_rgba(239,68,68,0.4)]",
-        ],
-        disabled && "opacity-40 cursor-not-allowed hover:scale-100 hover:brightness-100",
+        "relative flex-none overflow-hidden rounded-[10px] transition-transform duration-150",
+        face,
+        ring,
+        !disabled && "hover:-translate-y-1 active:translate-y-0",
+        disabled && "cursor-default",
+        isRepeated &&
+          "animate-shake -rotate-3 shadow-[0_6px_14px_rgba(0,0,0,0.4),0_0_0_3px_hsl(var(--danger))]",
         className
       )}
     >
-      {/* Shine overlay */}
-      <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent pointer-events-none" />
-
-      {isLargeCard ? (
-        <>
-          {/* Top-left value */}
-          <span className="absolute top-1 left-2 text-xs font-black opacity-80 leading-none">
-            {getDisplayText(card.value)}
-          </span>
-          {/* Center content */}
-          <div className="flex flex-col items-center gap-0.5">
-            {style.icon && <span className="text-lg leading-none">{style.icon}</span>}
-            <span className="text-2xl font-black leading-none">{getDisplayText(card.value)}</span>
-          </div>
-          {/* Bottom-right value (rotated) */}
-          <span className="absolute bottom-1 right-2 text-xs font-black opacity-80 leading-none rotate-180">
-            {getDisplayText(card.value)}
-          </span>
-        </>
-      ) : (
-        <div className="flex flex-col items-center gap-0.5">
-          {style.icon && <span className="text-xs leading-none">{style.icon}</span>}
-          <span className="text-sm font-black leading-none">{getDisplayText(card.value)}</span>
-        </div>
+      {/* Colour band */}
+      <span
+        className="absolute inset-x-0 top-0 h-[10%] min-h-[4px]"
+        style={{ background: `hsl(${hue} ${special || specialNumber ? 80 : 72}% ${special || specialNumber ? 62 : 52}%)` }}
+      />
+      {isModifier && <span className="absolute inset-x-0 top-0 h-[10%] min-h-[4px] bg-[#c79212]" />}
+      {body}
+      {isRepeated && (
+        <span className="absolute inset-x-0 bottom-0 hidden [@container(min-width:40px)]:block bg-danger py-[1.5cqw] text-center text-[11cqw] font-bold uppercase leading-none tracking-wide text-white">
+          {t.cardRepeated}
+        </span>
       )}
     </button>
   );
