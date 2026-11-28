@@ -10,6 +10,13 @@ export const metadata: Metadata = {
   title: "Flip7 Online",
   description: "Card Boardgame multiplayer",
   authors: [{ name: "Ezequiel Lamarque" }],
+  icons: {
+    icon: [
+      { url: "/icons/flip7-icon.svg", type: "image/svg+xml" },
+      { url: "/icons/flip7-favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/flip7-apple-touch.png", sizes: "180x180" }],
+  },
 };
 
 export default function RootLayout({
@@ -25,8 +32,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Flip7" />
-        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-        <meta name="mobile-web-app-capable" content="yes" />
+                <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body className={inter.className}>
         <LanguageProvider>

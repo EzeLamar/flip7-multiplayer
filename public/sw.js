@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flip7-v2';
+const CACHE_NAME = 'flip7-v3';
 
 // These paths are content-hashed by Next.js — safe to cache aggressively
 const isStaticAsset = (url) =>
