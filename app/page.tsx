@@ -7,14 +7,12 @@ import { LanguageToggle, useLanguage } from "@/components/language-provider";
 export default function Home() {
   const { t } = useLanguage();
   return (
-    <div className="min-h-screen bg-[#080b14] relative overflow-hidden">
-      {/* Animated background glow blobs */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[-10%] left-[20%] w-96 h-96 bg-purple-600/20 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute top-[30%] right-[-5%] w-80 h-80 bg-pink-600/15 rounded-full blur-3xl animate-pulse [animation-delay:1s]" />
-        <div className="absolute bottom-[-5%] left-[-5%] w-72 h-72 bg-cyan-600/15 rounded-full blur-3xl animate-pulse [animation-delay:2s]" />
-        <div className="absolute bottom-[20%] right-[20%] w-64 h-64 bg-indigo-600/10 rounded-full blur-3xl animate-pulse [animation-delay:0.5s]" />
-      </div>
+    <div className="min-h-screen bg-background relative overflow-hidden">
+      {/* Single soft light from above; no animated blobs */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: "radial-gradient(120% 55% at 50% 0%, hsl(252 60% 16%) 0%, transparent 65%)" }}
+      />
 
       <div className="relative z-10 container mx-auto px-4 py-8">
         {/* Header */}
@@ -24,10 +22,9 @@ export default function Home() {
           </div>
           <div className="flex items-center justify-center gap-4">
             <h1
-              className="text-6xl md:text-8xl font-black tracking-widest text-white uppercase animate-title-glow"
+              className="font-display text-6xl md:text-8xl font-extrabold tracking-wide text-white uppercase"
               style={{
-                textShadow:
-                  "0 0 20px rgba(168,85,247,0.8), 0 0 60px rgba(168,85,247,0.4), 0 0 100px rgba(236,72,153,0.2)",
+                textShadow: "0 0 40px rgba(139,92,246,0.35)",
               }}
             >
               FLIP<span className="text-purple-400">7</span>

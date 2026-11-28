@@ -19,7 +19,15 @@ const config: Config = {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
+      fontFamily: {
+        display: ['var(--font-display)', 'system-ui', 'sans-serif'],
+      },
       colors: {
+        paper: 'hsl(var(--paper))',
+        'paper-ink': 'hsl(var(--paper-ink))',
+        gold: 'hsl(var(--gold))',
+        danger: 'hsl(var(--danger))',
+        ok: 'hsl(var(--ok))',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {

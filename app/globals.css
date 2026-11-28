@@ -5,28 +5,35 @@
 @layer base {
   :root {
     /* Arcade dark theme — always dark */
-    --background: 220 15% 6%;
-    --foreground: 0 0% 95%;
-    --card: 220 15% 10%;
-    --card-foreground: 0 0% 95%;
-    --popover: 220 15% 8%;
+    --background: 232 41% 6%;
+    --foreground: 245 40% 95%;
+    --card: 232 36% 12%;
+    --card-foreground: 245 40% 95%;
+    --popover: 232 38% 9%;
     --popover-foreground: 0 0% 95%;
-    --primary: 270 100% 70%;
+    --primary: 258 90% 66%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 15% 16%;
-    --secondary-foreground: 0 0% 90%;
-    --muted: 220 15% 14%;
-    --muted-foreground: 220 10% 55%;
-    --accent: 270 80% 60%;
+    --secondary: 232 32% 17%;
+    --secondary-foreground: 245 30% 90%;
+    --muted: 232 32% 14%;
+    --muted-foreground: 235 20% 66%;
+    --accent: 258 90% 66%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 90% 55%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 15% 20%;
-    --input: 220 15% 14%;
-    --ring: 270 100% 70%;
+    --border: 232 30% 22%;
+    --input: 232 32% 14%;
+    --ring: 258 90% 66%;
     --radius: 0.75rem;
 
-    /* Neon glow colors */
+    /* "Mesa nocturna": card paper, score gold, surfaces */
+    --paper: 40 41% 92%;
+    --paper-ink: 250 35% 14%;
+    --gold: 43 96% 56%;
+    --danger: 2 85% 62%;
+    --ok: 160 64% 52%;
+
+    /* Neon glow colors (legacy, used sparingly) */
     --neon-purple: 168, 85, 247;
     --neon-cyan: 6, 182, 212;
     --neon-pink: 236, 72, 153;
