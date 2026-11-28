@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1250"/><stop offset="1" stop-color="#080b14"/></linearGradient>
+  <radialGradient id="halo" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#a855f7" stop-opacity=".45"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/></radialGradient>
+  <linearGradient id="gp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+  <linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
+  <linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241446"/><stop offset="1" stop-color="#0d0a1f"/></linearGradient>
+  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#halo)"/>
+  <g transform="translate(256 256) scale(0.92) translate(-256 -256)">
+  <g transform="translate(256 262)">
+    <!-- back card -->
+    <g transform="rotate(-14) translate(-10 6)">
+      <rect x="-112" y="-150" width="224" height="300" rx="34" fill="#1c1236" stroke="url(#gb)" stroke-width="9"/>
+    </g>
+    <!-- front card -->
+    <g transform="rotate(7) translate(12 0)">
+      <rect x="-112" y="-150" width="224" height="300" rx="34" fill="url(#card)" stroke="url(#gp)" stroke-width="10" filter="url(#glow)"/>
+      <rect x="-112" y="-150" width="224" height="300" rx="34" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/>
+      <!-- corner pips -->
+      <path d="M-84,-120 h30 l-20,48" fill="none" stroke="url(#gp)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <g transform="rotate(180)"><path d="M-84,-120 h30 l-20,48" fill="none" stroke="url(#gp)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <!-- big 7 -->
+      <path d="M-52,-62 H52 L-16,84" fill="none" stroke="url(#gp)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
+      <path d="M-52,-62 H52 L-16,84" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="translate(-6 -6)"/>
+    </g>
+  </g></g></svg>
