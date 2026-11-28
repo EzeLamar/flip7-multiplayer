@@ -426,23 +426,18 @@ export function getNextPlayerIndex(game: GameState): number {
     game.round += 1;
   }
 
-  const currentPlayerIndex = game.currentPlayer;
-  const dealingPlayerIndices = game.players.reduce(
-    (indices, player, index) =>
-      player.status === "dealing" || player.status === "start"
-        ? [...indices, index]
-        : indices,
-    [] as number[]
-  );
-  const currentPlayerDealingIndex =
-    dealingPlayerIndices.indexOf(currentPlayerIndex);
-
-  // Use double-modulo to handle direction=-1 correctly in JS
-  // (JS % can return negative values unlike Python)
-  const len = dealingPlayerIndices.length;
-  const nextPlayerIndex =
-    ((currentPlayerDealingIndex + game.direction) % len + len) % len;
-  return dealingPlayerIndices[nextPlayerIndex];
+  // Walk from the current seat in the play direction until an active player
+  // (dealing/start) is found. Works even when the current player just stopped
+  // or busted (and so is no longer "active"), which previously skipped seats.
+  const total = game.players.length;
+  for (let step = 1; step <= total; step++) {
+    const idx = (((game.currentPlayer + step * game.direction) % total) + total) % total;
+    const status = game.players[idx].status;
+    if (status === "dealing" || status === "start") {
+      return idx;
+    }
+  }
+  return game.currentPlayer;
 }
 
 export function reshuffleDeck(game: GameState) {
