@@ -149,7 +149,7 @@ export function PlayerInfo({
         {stopPoints !== undefined && player.cards.length > 0 && !isStopped && (
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span>
-              {player.cards.length} {t.cardsCount}
+              {t.cardsCount(player.cards.length)}
               {" · "}
               <b className={cn("font-semibold", hasRepeat ? "text-red-300" : "text-foreground")}>
                 {hasRepeat ? t.hasRepeated : t.noRepeated}
@@ -190,7 +190,10 @@ export function PlayerInfo({
             card={card}
             isRepeated={isRepeatedCard(card, player.cards)}
             disabled
-            className="h-[26px] w-[18px] !rounded-[4px]"
+            className={cn(
+              "h-[26px] w-[18px] !rounded-[4px] !rotate-0 !animate-none",
+              isRepeatedCard(card, player.cards) && "!shadow-[0_0_0_2px_hsl(var(--danger))]"
+            )}
           />
         ))}
         {player.cards.length === 0 && !isStopped && (

@@ -46,7 +46,7 @@ const DEFAULT_CUSTOM: GameCustomConfig = {
   enabledVengeanceModifiers: [],
 };
 
-export function GameLobby() {
+export function GameLobby({ hero }: { hero?: React.ReactNode }) {
   const [playerName, setPlayerName] = useState("");
   const [gameId, setGameId] = useState("");
   const [view, setView] = useState<"join" | "create" | "game">("join");
@@ -121,12 +121,19 @@ export function GameLobby() {
     setView("game");
   };
 
+  const withHero = (node: React.ReactNode) => (
+    <>
+      {hero}
+      {node}
+    </>
+  );
+
   if (view === "game" && gameState && socket) {
     return <GameBoard gameState={gameState} socket={socket} handleRestartGame={handleRestartGame} />;
   }
 
   if (isCreatingRoom) {
-    return (
+    return withHero(
       <div className="max-w-sm mx-auto animate-float-in">
         <div
           className="rounded-2xl p-6 space-y-5"
@@ -278,7 +285,7 @@ export function GameLobby() {
     );
   };
 
-  return (
+  return withHero(
     <div className="max-w-sm mx-auto animate-float-in">
       <div
         className="rounded-2xl p-6 space-y-4"
