@@ -54,8 +54,14 @@ export function GameLobby({ hero }: { hero?: React.ReactNode }) {
   const [loadingMsgIndex, setLoadingMsgIndex] = useState(0);
   const [selectedMode, setSelectedMode] = useState<GameMode>("classic");
   const [customConfig, setCustomConfig] = useState<GameCustomConfig>(DEFAULT_CUSTOM);
-  const { socket, gameState, isCreatingRoom, createGame, joinGame, startGame } = useSocket();
+  const { socket, gameState, isCreatingRoom, kicked, clearKicked, createGame, joinGame, startGame } = useSocket();
   const { t } = useLanguage();
+
+  useEffect(() => {
+    if (!kicked) return;
+    setView("join");
+    clearKicked();
+  }, [kicked, clearKicked]);
 
   useEffect(() => {
     if (!isCreatingRoom) return;

@@ -154,6 +154,62 @@ io.on("connection", (socket) => {
     io.to(gameId).emit("gameStateUpdated", { gameState: game });
   });
 
+  // Host-only: remove a player from the room (waiting room or mid-game).
+  socket.on("kickPlayer", ({ gameId, playerId }: { gameId: string; playerId: string }) => {
+    const game = games.get(gameId);
+    if (!game) return;
+
+    if (game.players[0]?.id !== socket.id) {
+      socket.emit("error", "Only the host can remove players");
+      return;
+    }
+    if (game.status === "finished") return;
+
+    const index = game.players.findIndex((p) => p.id === playerId);
+    if (index === -1) return;
+    if (index === 0) {
+      socket.emit("error", "The host cannot be removed");
+      return;
+    }
+    if (game.status !== "waiting" && game.players.length <= 2) {
+      socket.emit("error", "At least 2 players must remain in the game");
+      return;
+    }
+
+    const removed = game.players[index];
+    const wasCurrent = index === game.currentPlayer;
+
+    // Drop the player's token so they cannot rejoin, and take them out of the room.
+    const byToken = playerTokens.get(gameId);
+    byToken?.forEach((player, token) => {
+      if (player === removed) byToken.delete(token);
+    });
+    const removedSocket = io.sockets.sockets.get(removed.id);
+    removedSocket?.emit("kicked");
+    removedSocket?.leave(gameId);
+
+    // Their cards go to the discard pile so the deck stays consistent.
+    game.discardPile.push(...removed.cards);
+    game.players.splice(index, 1);
+
+    if (game.status !== "waiting") {
+      if (index < game.currentPlayer) {
+        game.currentPlayer -= 1;
+      } else if (wasCurrent) {
+        // Hand the turn to whoever would have been next after the removed player.
+        game.flipCount = 1;
+        // Position so that stepping once in the play direction lands on that player.
+        const total = game.players.length;
+        game.currentPlayer = game.direction === 1 ? (index - 1 + total) % total : index % total;
+        game.currentPlayer = getNextPlayerIndex(game);
+      }
+    }
+
+    io.to(gameId).emit("playerRemoved", { name: removed.name });
+    io.to(gameId).emit("gameStateUpdated", { gameState: game });
+    checkGameOver(io, gameId, game);
+  });
+
   socket.on("startGame", (gameId: string) => {
     const game = games.get(gameId);
     if (!game) return;

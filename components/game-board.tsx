@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { PlayerInfo, PlayerAvatar } from "@/components/ui/gamerInfo";
 import { WaitingRoom } from "@/components/waiting-room";
+import { ManagePlayersDialog } from "@/components/manage-players-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,7 +33,7 @@ import { handleScoreCards } from "@/server/game-logic";
 import { PlayingCard } from "@/components/playing-card";
 import { cn } from "@/lib/utils";
 import { soundMappings, SoundKey } from "@/utils/soundMappings";
-import { BookOpen, Copy, MoreHorizontal, Volume1, Volume2, VolumeX } from "lucide-react";
+import { BookOpen, Copy, MoreHorizontal, Users, Volume1, Volume2, VolumeX } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
 
 interface GameBoardProps {
@@ -142,6 +143,7 @@ export function GameBoard({
   const [selectedVictim, setSelectedVictim] = useState<Player | null>(null);
   const [selectedVictimCard, setSelectedVictimCard] = useState<Card | null>(null);
   const [showRules, setShowRules] = useState(false);
+  const [showManagePlayers, setShowManagePlayers] = useState(false);
   const [showCopiedModal, setShowCopiedModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState<SoundKey | null>(null);
@@ -160,6 +162,7 @@ export function GameBoard({
     (player) => player.id === socket.id
   );
   const isCurrentPlayer = currentPlayer?.id === socket.id;
+  const isHost = gameState.players[0]?.id === socket.id;
   const rivals = gameState.players.filter((player) => player.id !== thisPlayer?.id);
   const stopPoints = thisPlayer ? handleScoreCards(thisPlayer.cards) : 0;
   const nextPlayer = (() => {
@@ -511,6 +514,12 @@ export function GameBoard({
                 )}
                 {volumeState === "full" ? t.sound : volumeState === "low" ? t.volumeLow : t.muted}
               </DropdownMenuItem>
+              {isHost && gameState.status === "playing" && gameState.players.length > 2 && (
+                <DropdownMenuItem onSelect={() => setShowManagePlayers(true)} className="gap-2">
+                  <Users className="h-4 w-4" />
+                  {t.managePlayers}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onSelect={() => setShowRules(true)} className="gap-2">
                 <BookOpen className="h-4 w-4" />
                 {t.rules}
@@ -627,6 +636,15 @@ export function GameBoard({
         </div>
 
           </>
+        )}
+
+        {isHost && (
+          <ManagePlayersDialog
+            open={showManagePlayers}
+            onOpenChange={setShowManagePlayers}
+            gameState={gameState}
+            socket={socket}
+          />
         )}
 
         <audio
