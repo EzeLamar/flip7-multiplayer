@@ -54,14 +54,25 @@ export function GameLobby({ hero }: { hero?: React.ReactNode }) {
   const [loadingMsgIndex, setLoadingMsgIndex] = useState(0);
   const [selectedMode, setSelectedMode] = useState<GameMode>("classic");
   const [customConfig, setCustomConfig] = useState<GameCustomConfig>(DEFAULT_CUSTOM);
-  const { socket, gameState, isCreatingRoom, kicked, clearKicked, createGame, joinGame, startGame } = useSocket();
+  const {
+    socket,
+    gameState,
+    isCreatingRoom,
+    isRestoring,
+    leftReason,
+    clearLeftReason,
+    createGame,
+    joinGame,
+    startGame,
+    leaveGame,
+  } = useSocket();
   const { t } = useLanguage();
 
   useEffect(() => {
-    if (!kicked) return;
+    if (!leftReason) return;
     setView("join");
-    clearKicked();
-  }, [kicked, clearKicked]);
+    clearLeftReason();
+  }, [leftReason, clearLeftReason]);
 
   useEffect(() => {
     if (!isCreatingRoom) return;
@@ -119,7 +130,10 @@ export function GameLobby({ hero }: { hero?: React.ReactNode }) {
     setView("game");
   };
 
-  const handleRestartGame = () => setView("join");
+  const handleRestartGame = () => {
+    leaveGame();
+    setView("join");
+  };
 
   const handleJoinGame = () => {
     if (!playerName || !gameId) return;
@@ -134,8 +148,21 @@ export function GameLobby({ hero }: { hero?: React.ReactNode }) {
     </>
   );
 
-  if (view === "game" && gameState && socket) {
+  // Any active game is shown, including one restored after a page refresh.
+  if (gameState && socket) {
     return <GameBoard gameState={gameState} socket={socket} handleRestartGame={handleRestartGame} />;
+  }
+
+  if (isRestoring) {
+    return withHero(
+      <div className="max-w-sm mx-auto animate-float-in" role="status" aria-live="polite">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-6 text-center">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary/30 border-t-primary" />
+          <p className="font-display text-lg font-extrabold">{t.reconnectingTitle}</p>
+          <p className="text-sm text-muted-foreground">{t.reconnectingHint}</p>
+        </div>
+      </div>
+    );
   }
 
   if (isCreatingRoom) {

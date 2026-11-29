@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Inter, Bricolage_Grotesque } from "next/font/google";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { LanguageProvider } from "@/components/language-provider";
+import { Toaster } from "@/components/ui/sonner";
 
 const inter = Inter({ subsets: ["latin"] });
 const display = Bricolage_Grotesque({
@@ -44,6 +45,7 @@ export default function RootLayout({
         <LanguageProvider>
           {children}
           <PWAInstallPrompt />
+          <Toaster theme="dark" position="top-center" />
         </LanguageProvider>
       </body>
     </html>

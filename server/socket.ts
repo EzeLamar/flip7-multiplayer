@@ -146,12 +146,18 @@ io.on("connection", (socket) => {
     const game = games.get(gameId);
     const player = playerTokens.get(gameId)?.get(token);
     if (!game || !player || !game.players.includes(player)) {
-      socket.emit("error", "Game not found");
+      // The room is gone (server restarted, cleaned up) or the player was removed.
+      socket.emit("rejoinFailed");
       return;
     }
     player.id = socket.id;
     socket.join(gameId);
     io.to(gameId).emit("gameStateUpdated", { gameState: game });
+  });
+
+  // A player deliberately leaves the room's channel (e.g. "play again" after the game ended).
+  socket.on("leaveGame", (gameId: string) => {
+    socket.leave(gameId);
   });
 
   // Host-only: remove a player from the room (waiting room or mid-game).
