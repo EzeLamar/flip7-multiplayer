@@ -281,6 +281,7 @@ export function handlePlaySpecialCard(
   if (playedCard.value === "freeze") {
     victim.status = "stop";
     victim.secondChance = false;
+    victim.pendingJustOneMore = false;
     if (currentPlayer.id === victim.id) {
       game.flipCount = 1;
     }
@@ -408,6 +409,141 @@ export function handlePlaySpecialCard(
   }
 
   return {};
+}
+
+/**
+ * Ends a "Just One More" forced draw: locks in the hand's score and stops the player.
+ * Must run once the extra card is already in the player's hand, so its value counts.
+ */
+export function finishJustOneMore(game: GameState, player: Player) {
+  if (!player.pendingJustOneMore) return;
+  player.pendingJustOneMore = false;
+  if (player.status === "stop") return;
+  player.score += handleScoreCards(player.cards);
+  player.status = "stop";
+  if (player.score >= MAX_SCORE) game.status = "finished";
+}
+
+/**
+ * Applies a freshly drawn card to the current player: updates their hand, the forced-draw
+ * counter (Flip Three/Four/Just One More), scores and turn order.
+ * Returns the status the client uses for sounds ("normal", "duplicates", "flip7", "special", ...).
+ */
+export function resolveDrawnCard(game: GameState, player: Player, newCard: Card): string {
+  let status: string = "dealing";
+  const scoreBeforeDraw = player.score;
+
+  // Called after the card is in hand, and before the turn moves on.
+  const advanceForcedDraw = () => {
+    if (game.flipCount > 1) {
+      game.flipCount -= 1;
+      if (game.flipCount === 1) {
+        finishJustOneMore(game, player);
+        game.currentPlayer = getNextPlayerIndex(game);
+      }
+    } else {
+      game.currentPlayer = getNextPlayerIndex(game);
+    }
+  };
+
+  switch (newCard.type) {
+    case "number": {
+      // The handler inspects the hand as it was before this card.
+      status = handleDrawNumberCard(game, player, newCard);
+      player.cards.push(newCard);
+
+      if (status === "flip7") {
+        game.lastEvent = { type: "flip7", targetName: player.name, pointsAdded: player.score - scoreBeforeDraw };
+        endRoundForActivePlayers(game);
+        game.currentPlayer = getNextPlayerIndex(game);
+      } else if (status === "unlucky7") {
+        game.lastEvent = { type: "unlucky-seven", targetName: player.name };
+        advanceForcedDraw();
+      } else if (status === "duplicates") {
+        player.pendingJustOneMore = false;
+        game.lastEvent = { type: "bust", targetName: player.name };
+        game.currentPlayer = getNextPlayerIndex(game);
+      } else {
+        // Normal draw (including useSecondChance) or one card of a forced-draw sequence
+        advanceForcedDraw();
+      }
+      break;
+    }
+    case "modifier":
+      player.cards.push(newCard);
+      advanceForcedDraw();
+      break;
+    case "special":
+      player.cards.push(newCard);
+      handleDrawSpecialCard(player, newCard);
+      // Count the card against a forced-draw sequence, but do not finish the sequence or pass the
+      // turn here: the player still has to play this card (see completeJustOneMoreAfterPlay and
+      // handlePlaySpecialCard, which move the turn on).
+      if (game.flipCount > 1) game.flipCount -= 1;
+      status = "special";
+      break;
+    default:
+      player.cards.push(newCard);
+      break;
+  }
+
+  return status;
+}
+
+/**
+ * After a special card is played: if it was the extra card of a "Just One More" the player was
+ * forced to draw, that draw is now complete, so lock in their score and stop them.
+ */
+export function completeJustOneMoreAfterPlay(
+  game: GameState,
+  player: Player,
+  victimId: string,
+  pendingBefore: boolean,
+  flipCountBefore: number
+) {
+  if (!pendingBefore) return;
+  if (player.status === "stop") {
+    player.pendingJustOneMore = false;
+    return;
+  }
+  if (flipCountBefore !== 1) return;
+  // Flip Three/Four/Just One More played on themselves: their forced draws continue.
+  if (game.flipCount > 1 && victimId === player.id) return;
+
+  finishJustOneMore(game, player);
+
+  // The turn may already have moved on; re-evaluate it only if nobody who can still play holds it.
+  const inTurn = game.players[game.currentPlayer];
+  if (!inTurn || inTurn.status === "stop" || game.players.every((p) => p.status === "stop")) {
+    game.currentPlayer = getNextPlayerIndex(game);
+  }
+}
+
+/**
+ * Takes the player at `index` out of the game and fixes the turn: their cards go to the discard
+ * pile, and if it was their turn it passes to whoever would have been next (a pending forced
+ * draw is cancelled); removing someone earlier in the order keeps the same player on turn.
+ * Works for any seat, including the first one (the host). Returns the removed player.
+ */
+export function removePlayerFromGame(game: GameState, index: number): Player {
+  const removed = game.players[index];
+  const wasCurrent = index === game.currentPlayer;
+
+  game.discardPile.push(...removed.cards);
+  game.players.splice(index, 1);
+
+  if (game.status !== "waiting" && game.players.length > 0) {
+    if (index < game.currentPlayer) {
+      game.currentPlayer -= 1;
+    } else if (wasCurrent) {
+      game.flipCount = 1;
+      // Position so that stepping once in the play direction lands on that player.
+      const total = game.players.length;
+      game.currentPlayer = game.direction === 1 ? (index - 1 + total) % total : index % total;
+      game.currentPlayer = getNextPlayerIndex(game);
+    }
+  }
+  return removed;
 }
 
 export function getNextPlayerIndex(game: GameState): number {
