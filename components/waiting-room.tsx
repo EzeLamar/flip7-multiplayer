@@ -1,7 +1,7 @@
 "use client";
 
 import { Socket } from "socket.io-client";
-import { Copy, X } from "lucide-react";
+import { Copy, LogOut, X } from "lucide-react";
 import { toast } from "sonner";
 import { GameState } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -11,9 +11,10 @@ import { useLanguage } from "@/components/language-provider";
 interface WaitingRoomProps {
   gameState: GameState;
   socket: Socket;
+  onLeave: () => void;
 }
 
-export function WaitingRoom({ gameState, socket }: WaitingRoomProps) {
+export function WaitingRoom({ gameState, socket, onLeave }: WaitingRoomProps) {
   const { t } = useLanguage();
   const host = gameState.players[0];
   const isHost = host?.id === socket.id;
@@ -116,6 +117,15 @@ export function WaitingRoom({ gameState, socket }: WaitingRoomProps) {
       ) : (
         <p className="text-center text-sm text-muted-foreground">{t.waitingForHost(host?.name ?? "")}</p>
       )}
+
+      <button
+        type="button"
+        onClick={onLeave}
+        className="mx-auto flex h-10 items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground transition-colors hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <LogOut className="h-4 w-4" />
+        {t.leaveRoomBtn}
+      </button>
     </div>
   );
 }

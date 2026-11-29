@@ -519,6 +519,33 @@ export function completeJustOneMoreAfterPlay(
   }
 }
 
+/**
+ * Takes the player at `index` out of the game and fixes the turn: their cards go to the discard
+ * pile, and if it was their turn it passes to whoever would have been next (a pending forced
+ * draw is cancelled); removing someone earlier in the order keeps the same player on turn.
+ * Works for any seat, including the first one (the host). Returns the removed player.
+ */
+export function removePlayerFromGame(game: GameState, index: number): Player {
+  const removed = game.players[index];
+  const wasCurrent = index === game.currentPlayer;
+
+  game.discardPile.push(...removed.cards);
+  game.players.splice(index, 1);
+
+  if (game.status !== "waiting" && game.players.length > 0) {
+    if (index < game.currentPlayer) {
+      game.currentPlayer -= 1;
+    } else if (wasCurrent) {
+      game.flipCount = 1;
+      // Position so that stepping once in the play direction lands on that player.
+      const total = game.players.length;
+      game.currentPlayer = game.direction === 1 ? (index - 1 + total) % total : index % total;
+      game.currentPlayer = getNextPlayerIndex(game);
+    }
+  }
+  return removed;
+}
+
 export function getNextPlayerIndex(game: GameState): number {
   if (game.players.every((player) => player.status === "stop")) {
     if (game.status === "finished") {

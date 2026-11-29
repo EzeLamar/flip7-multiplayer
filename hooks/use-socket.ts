@@ -131,6 +131,10 @@ export function useSocket() {
       toast.error(tRef.current.sessionLost);
     });
 
+    newSocket.on("playerLeft", ({ name, gameEnded }: { name: string; gameEnded: boolean }) => {
+      toast(gameEnded ? tRef.current.playerLeftGameEnded(name) : tRef.current.playerLeft(name));
+    });
+
     newSocket.on("playerRemoved", ({ name }: { name: string }) => {
       toast(tRef.current.playerRemoved(name));
     });
@@ -192,6 +196,13 @@ export function useSocket() {
     setGameState(null);
   };
 
+  /** Give up the seat (waiting room or mid-game) and forget the room. */
+  const quitGame = () => {
+    if (gameIdRef.current) socket?.emit("quitGame", gameIdRef.current);
+    setActiveGame(null);
+    setGameState(null);
+  };
+
   return {
     socket,
     gameState,
@@ -203,5 +214,6 @@ export function useSocket() {
     joinGame,
     startGame,
     leaveGame,
+    quitGame,
   };
 }

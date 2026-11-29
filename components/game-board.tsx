@@ -23,6 +23,7 @@ import {
 import { PlayerInfo, PlayerAvatar } from "@/components/ui/gamerInfo";
 import { WaitingRoom } from "@/components/waiting-room";
 import { ManagePlayersDialog } from "@/components/manage-players-dialog";
+import { LeaveGameDialog } from "@/components/leave-game-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,19 +34,21 @@ import { handleScoreCards } from "@/server/game-logic";
 import { PlayingCard } from "@/components/playing-card";
 import { cn } from "@/lib/utils";
 import { soundMappings, SoundKey } from "@/utils/soundMappings";
-import { BookOpen, Copy, MoreHorizontal, Users, Volume1, Volume2, VolumeX } from "lucide-react";
+import { BookOpen, Copy, LogOut, MoreHorizontal, Users, Volume1, Volume2, VolumeX } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
 
 interface GameBoardProps {
   gameState: GameState;
   socket: Socket;
   handleRestartGame: () => void;
+  handleLeaveGame: () => void;
 }
 
 export function GameBoard({
   gameState,
   socket,
   handleRestartGame,
+  handleLeaveGame,
 }: GameBoardProps) {
   const { t, language, toggleLanguage } = useLanguage();
 
@@ -144,6 +147,7 @@ export function GameBoard({
   const [selectedVictimCard, setSelectedVictimCard] = useState<Card | null>(null);
   const [showRules, setShowRules] = useState(false);
   const [showManagePlayers, setShowManagePlayers] = useState(false);
+  const [showLeave, setShowLeave] = useState(false);
   const [showCopiedModal, setShowCopiedModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState<SoundKey | null>(null);
@@ -528,12 +532,18 @@ export function GameBoard({
                 <span className="w-4 text-center text-base leading-none">{language === "en" ? "🇦🇷" : "🇺🇸"}</span>
                 {language === "en" ? "Español" : "English"}
               </DropdownMenuItem>
+              {gameState.status !== "finished" && (
+                <DropdownMenuItem onSelect={() => setShowLeave(true)} className="gap-2 text-danger focus:text-danger">
+                  <LogOut className="h-4 w-4" />
+                  {t.leaveGameMenu}
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
 
         {gameState.status === "waiting" ? (
-          <WaitingRoom gameState={gameState} socket={socket} />
+          <WaitingRoom gameState={gameState} socket={socket} onLeave={() => setShowLeave(true)} />
         ) : (
           <>
         {/* Whose turn is it */}
@@ -637,6 +647,14 @@ export function GameBoard({
 
           </>
         )}
+
+        <LeaveGameDialog
+          open={showLeave}
+          onOpenChange={setShowLeave}
+          gameState={gameState}
+          socket={socket}
+          onConfirm={handleLeaveGame}
+        />
 
         {isHost && (
           <ManagePlayersDialog

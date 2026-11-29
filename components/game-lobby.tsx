@@ -65,6 +65,7 @@ export function GameLobby({ hero }: { hero?: React.ReactNode }) {
     joinGame,
     startGame,
     leaveGame,
+    quitGame,
   } = useSocket();
   const { t } = useLanguage();
 
@@ -130,6 +131,11 @@ export function GameLobby({ hero }: { hero?: React.ReactNode }) {
     setView("game");
   };
 
+  const handleLeaveGame = () => {
+    quitGame();
+    setView("join");
+  };
+
   const handleRestartGame = () => {
     leaveGame();
     setView("join");
@@ -150,7 +156,12 @@ export function GameLobby({ hero }: { hero?: React.ReactNode }) {
 
   // Any active game is shown, including one restored after a page refresh.
   if (gameState && socket) {
-    return <GameBoard gameState={gameState} socket={socket} handleRestartGame={handleRestartGame} />;
+    return <GameBoard
+        gameState={gameState}
+        socket={socket}
+        handleRestartGame={handleRestartGame}
+        handleLeaveGame={handleLeaveGame}
+      />;
   }
 
   if (isRestoring) {

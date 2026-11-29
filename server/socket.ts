@@ -10,6 +10,7 @@ import {
   getNextPlayerIndex,
   reshuffleDeck,
   resolveDrawnCard,
+  removePlayerFromGame,
   completeJustOneMoreAfterPlay,
   SpecialCardCheckResult,
 } from "./game-logic";
@@ -56,6 +57,35 @@ function checkGameOver(io: Server, gameId: string, game: GameState) {
     );
     io.to(gameId).emit("gameOver", { winner });
   }
+}
+
+function deleteGame(gameId: string) {
+  games.delete(gameId);
+  playerTokens.delete(gameId);
+}
+
+/** A finished game nobody is looking at any more can be dropped. */
+function deleteIfAbandoned(gameId: string) {
+  const game = games.get(gameId);
+  if (game && game.status === "finished" && !io.sockets.adapter.rooms.get(gameId)?.size) {
+    deleteGame(gameId);
+  }
+}
+
+/**
+ * Takes a player out of a game and fixes the turn: their cards go to the discard pile, their
+ * token is dropped so they cannot rejoin, and the turn moves on if it was theirs. Works for any
+ * seat, including the host (the next player in the list becomes host). The caller emits events.
+ */
+function detachPlayer(gameId: string, game: GameState, index: number): Player {
+  const removed = removePlayerFromGame(game, index);
+
+  // Drop the player's token so they cannot rejoin.
+  const byToken = playerTokens.get(gameId);
+  byToken?.forEach((player, token) => {
+    if (player === removed) byToken.delete(token);
+  });
+  return removed;
 }
 
 io.on("connection", (socket) => {
@@ -158,6 +188,48 @@ io.on("connection", (socket) => {
   // A player deliberately leaves the room's channel (e.g. "play again" after the game ended).
   socket.on("leaveGame", (gameId: string) => {
     socket.leave(gameId);
+    deleteIfAbandoned(gameId);
+  });
+
+  // A player gives up their seat (waiting room or mid-game). The host can leave too: the next
+  // player in the list becomes host. With fewer than 2 players left the running game ends.
+  socket.on("quitGame", (gameId: string) => {
+    const game = games.get(gameId);
+    const index = game ? game.players.findIndex((p) => p.id === socket.id) : -1;
+    if (!game || index === -1) {
+      socket.leave(gameId);
+      return;
+    }
+    // Nothing to give up once the game is over: just stop watching it.
+    if (game.status === "finished") {
+      socket.leave(gameId);
+      deleteIfAbandoned(gameId);
+      return;
+    }
+
+    const removed = detachPlayer(gameId, game, index);
+    socket.leave(gameId);
+
+    if (game.players.length === 0) {
+      deleteGame(gameId);
+      return;
+    }
+
+    let gameEnded = false;
+    if (game.status === "playing" && game.players.length < 2) {
+      // Not enough players to keep going: end the game and show the final standings.
+      gameEnded = true;
+      game.status = "finished";
+      game.flipCount = 1;
+      game.players.forEach((p) => {
+        p.status = "stop";
+        p.pendingJustOneMore = false;
+      });
+    }
+
+    io.to(gameId).emit("playerLeft", { name: removed.name, gameEnded });
+    io.to(gameId).emit("gameStateUpdated", { gameState: game });
+    checkGameOver(io, gameId, game);
   });
 
   // Host-only: remove a player from the room (waiting room or mid-game).
@@ -182,34 +254,10 @@ io.on("connection", (socket) => {
       return;
     }
 
-    const removed = game.players[index];
-    const wasCurrent = index === game.currentPlayer;
-
-    // Drop the player's token so they cannot rejoin, and take them out of the room.
-    const byToken = playerTokens.get(gameId);
-    byToken?.forEach((player, token) => {
-      if (player === removed) byToken.delete(token);
-    });
+    const removed = detachPlayer(gameId, game, index);
     const removedSocket = io.sockets.sockets.get(removed.id);
     removedSocket?.emit("kicked");
     removedSocket?.leave(gameId);
-
-    // Their cards go to the discard pile so the deck stays consistent.
-    game.discardPile.push(...removed.cards);
-    game.players.splice(index, 1);
-
-    if (game.status !== "waiting") {
-      if (index < game.currentPlayer) {
-        game.currentPlayer -= 1;
-      } else if (wasCurrent) {
-        // Hand the turn to whoever would have been next after the removed player.
-        game.flipCount = 1;
-        // Position so that stepping once in the play direction lands on that player.
-        const total = game.players.length;
-        game.currentPlayer = game.direction === 1 ? (index - 1 + total) % total : index % total;
-        game.currentPlayer = getNextPlayerIndex(game);
-      }
-    }
 
     io.to(gameId).emit("playerRemoved", { name: removed.name });
     io.to(gameId).emit("gameStateUpdated", { gameState: game });
