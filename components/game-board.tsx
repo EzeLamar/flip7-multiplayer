@@ -645,9 +645,9 @@ export function GameBoard({
             <div
               className="relative rounded-2xl p-6 max-w-sm w-full mx-4 animate-float-in max-h-[85vh] overflow-y-auto"
               style={{
-                background: "rgba(17,17,34,0.97)",
-                border: "1px solid rgba(168,85,247,0.5)",
-                boxShadow: "0 0 40px rgba(168,85,247,0.3)",
+                background: "hsl(var(--popover))",
+                border: "1px solid hsl(var(--border))",
+                boxShadow: "0 24px 60px rgba(0,0,0,0.55)",
               }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -796,7 +796,7 @@ export function GameBoard({
             return (
               <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-40">
                 <div className="rounded-2xl p-6 max-w-sm w-full mx-4 animate-float-in"
-                  style={{ background: "rgba(17,17,34,0.95)", border: "1px solid rgba(20,184,166,0.5)", boxShadow: "0 0 40px rgba(20,184,166,0.3)" }}>
+                  style={{ background: "hsl(var(--popover))", border: "1px solid rgba(20,184,166,0.5)", boxShadow: "0 0 40px rgba(20,184,166,0.3)" }}>
                   <div className="text-center mb-4">
                     <div className="text-3xl mb-1">🔄</div>
                     <h3 className="text-lg font-bold text-white">{t.selectYourCard}</h3>
@@ -841,7 +841,7 @@ export function GameBoard({
             return (
               <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-40">
                 <div className="rounded-2xl p-6 max-w-sm w-full mx-4 animate-float-in"
-                  style={{ background: "rgba(17,17,34,0.95)", border: "1px solid rgba(168,85,247,0.5)", boxShadow: "0 0 40px rgba(168,85,247,0.3)" }}>
+                  style={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", boxShadow: "0 24px 60px rgba(0,0,0,0.55)" }}>
                   <div className="text-center mb-4">
                     <div className="text-3xl mb-1">{cardIcon[selectedCard.value]}</div>
                     <h3 className="text-lg font-bold text-white">{label} <span className="text-purple-300">{selectedVictim.name}</span></h3>
@@ -888,9 +888,9 @@ export function GameBoard({
               <div
                 className="rounded-2xl p-6 max-w-sm w-full mx-4 animate-float-in"
                 style={{
-                  background: "rgba(17,17,34,0.95)",
-                  border: "1px solid rgba(168,85,247,0.5)",
-                  boxShadow: "0 0 40px rgba(168,85,247,0.3)",
+                  background: "hsl(var(--popover))",
+                  border: "1px solid hsl(var(--border))",
+                  boxShadow: "0 24px 60px rgba(0,0,0,0.55)",
                 }}
               >
                 <div className="text-center mb-5">
@@ -1006,8 +1006,8 @@ export function GameBoard({
               className="relative rounded-3xl px-8 py-6 max-w-md w-full mx-4 animate-float-in"
               style={{
                 background: "rgba(10,10,20,0.98)",
-                border: "1px solid rgba(168,85,247,0.5)",
-                boxShadow: "0 0 60px rgba(168,85,247,0.3), 0 0 120px rgba(168,85,247,0.1)",
+                border: "1px solid hsl(var(--border))",
+                boxShadow: "0 24px 60px rgba(0,0,0,0.55)",
               }}
             >
               <div className="text-center mb-6">
@@ -1015,7 +1015,7 @@ export function GameBoard({
                 <h2
                   className="text-4xl font-black"
                   style={{
-                    background: "linear-gradient(135deg, #a855f7, #ec4899, #f59e0b)",
+                    background: "linear-gradient(135deg, #c4b5fd, #8b5cf6, #fbbf24)",
                     WebkitBackgroundClip: "text",
                     WebkitTextFillColor: "transparent",
                   }}
@@ -1040,19 +1040,19 @@ export function GameBoard({
                         : "bg-white/5 border border-white/10"
                     )}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
                       <span className="text-xl">
                         {index < 3 ? rankEmojis[index] : `#${index + 1}`}
                       </span>
                       <span className={cn(
-                        "font-bold text-base",
+                        "min-w-0 break-words font-bold text-base",
                         index < 3 ? rankColors[index] : "text-gray-300"
                       )}>
                         {player.name}
                       </span>
                     </div>
                     <span className={cn(
-                      "font-black text-xl",
+                      "ml-3 flex-none whitespace-nowrap font-display font-extrabold text-xl tabular-nums",
                       index === 0 ? "text-yellow-300" : "text-gray-400"
                     )}>
                       {player.score}
@@ -1066,9 +1066,8 @@ export function GameBoard({
                 onClick={handleRestartGame}
                 className={cn(
                   "w-full h-12 text-base font-bold rounded-xl transition-all duration-200",
-                  "bg-gradient-to-r from-purple-600 to-pink-600",
-                  "hover:from-purple-500 hover:to-pink-500 hover:scale-105",
-                  "shadow-[0_0_20px_rgba(168,85,247,0.5)]"
+                  "bg-primary text-primary-foreground hover:brightness-110",
+                  "shadow-[0_8px_22px_rgba(139,92,246,0.35)]"
                 )}
               >
                 {t.playAgain}
