@@ -21,6 +21,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { PlayerInfo, PlayerAvatar } from "@/components/ui/gamerInfo";
+import { WaitingRoom } from "@/components/waiting-room";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -522,6 +523,10 @@ export function GameBoard({
           </DropdownMenu>
         </div>
 
+        {gameState.status === "waiting" ? (
+          <WaitingRoom gameState={gameState} socket={socket} />
+        ) : (
+          <>
         {/* Whose turn is it */}
         {currentPlayer && (
           <div
@@ -620,6 +625,9 @@ export function GameBoard({
             </small>
           </button>
         </div>
+
+          </>
+        )}
 
         <audio
           ref={audioRef}

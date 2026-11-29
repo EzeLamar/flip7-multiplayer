@@ -127,6 +127,17 @@ io.on("connection", (socket) => {
     const game = games.get(gameId);
     if (!game) return;
 
+    // Only the host (first player) can start, once, and needs at least 2 players.
+    if (game.status !== "waiting") return;
+    if (game.players[0]?.id !== socket.id) {
+      socket.emit("error", "Only the host can start the game");
+      return;
+    }
+    if (game.players.length < 2) {
+      socket.emit("error", "At least 2 players are needed to start");
+      return;
+    }
+
     game.status = "playing";
     game.discardPile = [game.deck.pop()!];
     io.to(gameId).emit("gameStarted", { gameState: game });
@@ -135,6 +146,8 @@ io.on("connection", (socket) => {
   socket.on("playCard", ({ gameId, victimId, playedCard, targetCard, sourceCard }) => {
     const game = games.get(gameId);
     if (!game) return;
+
+    if (game.status === "waiting") return;
 
     const currentPlayer = game.players[game.currentPlayer];
     if (currentPlayer.id !== socket.id) return;
@@ -195,7 +208,7 @@ io.on("connection", (socket) => {
   socket.on("drawCard", (gameId: string, callback) => {
     const callbackResponse = { status: "dealing" };
     const game = games.get(gameId);
-    if (!game) {
+    if (!game || game.status === "waiting") {
       return;
     }
 
@@ -339,7 +352,7 @@ io.on("connection", (socket) => {
 
   socket.on("stopDrawCard", (gameId: string) => {
     const game = games.get(gameId);
-    if (!game) return;
+    if (!game || game.status === "waiting") return;
 
     const currentPlayer = game.players[game.currentPlayer];
     if (currentPlayer.id !== socket.id) return;
