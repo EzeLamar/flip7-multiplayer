@@ -1,7 +1,7 @@
 "use client";
 
 import { Socket } from "socket.io-client";
-import { Copy } from "lucide-react";
+import { Copy, X } from "lucide-react";
 import { toast } from "sonner";
 import { GameState } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -74,6 +74,17 @@ export function WaitingRoom({ gameState, socket }: WaitingRoomProps) {
                 {player.id === socket.id && <span className="ml-1.5 text-xs font-normal text-muted-foreground">({t.playerYou})</span>}
               </span>
               {index === 0 && <span className="flex-none text-[11px] text-muted-foreground">{t.hostLabel}</span>}
+              {isHost && index > 0 && (
+                <button
+                  type="button"
+                  onClick={() => socket.emit("kickPlayer", { gameId: gameState.id, playerId: player.id })}
+                  aria-label={t.removePlayer(player.name)}
+                  title={t.removePlayer(player.name)}
+                  className="grid h-9 w-9 flex-none place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-danger/20 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </li>
           ))}
           <li className="rounded-xl border-[1.5px] border-dashed border-border px-2.5 py-2.5 text-center text-[13px] text-muted-foreground">
