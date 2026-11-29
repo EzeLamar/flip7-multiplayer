@@ -46,7 +46,7 @@ const DEFAULT_CUSTOM: GameCustomConfig = {
   enabledVengeanceModifiers: [],
 };
 
-export function GameLobby() {
+export function GameLobby({ hero }: { hero?: React.ReactNode }) {
   const [playerName, setPlayerName] = useState("");
   const [gameId, setGameId] = useState("");
   const [view, setView] = useState<"join" | "create" | "game">("join");
@@ -121,21 +121,22 @@ export function GameLobby() {
     setView("game");
   };
 
+  const withHero = (node: React.ReactNode) => (
+    <>
+      {hero}
+      {node}
+    </>
+  );
+
   if (view === "game" && gameState && socket) {
     return <GameBoard gameState={gameState} socket={socket} handleRestartGame={handleRestartGame} />;
   }
 
   if (isCreatingRoom) {
-    return (
+    return withHero(
       <div className="max-w-sm mx-auto animate-float-in">
         <div
-          className="rounded-2xl p-6 space-y-5"
-          style={{
-            background: "rgba(255,255,255,0.04)",
-            backdropFilter: "blur(20px)",
-            border: "1px solid rgba(168,85,247,0.3)",
-            boxShadow: "0 0 30px rgba(168,85,247,0.15), inset 0 0 30px rgba(168,85,247,0.03)",
-          }}
+          className="rounded-2xl border border-border bg-card p-6 space-y-5"
         >
           <div className="flex flex-col items-center gap-3 text-center">
             <div className="w-10 h-10 rounded-full border-4 border-purple-500/30 border-t-purple-400 animate-spin" />
@@ -197,30 +198,40 @@ export function GameLobby() {
     );
   }
 
-  /* ── Mode button style helper (compact, no desc inside) ── */
-  const modeBtn = (
-    mode: GameMode,
-    icon: string,
-    label: string,
-    activeColor: { border: string; bg: string; dot: string; shadow: string }
-  ) => (
-    <button
-      onClick={() => setSelectedMode(mode)}
-      className={cn(
-        "relative rounded-xl px-1.5 py-2.5 text-center transition-all duration-200 w-full",
-        "border-2 focus:outline-none",
-        selectedMode === mode
-          ? `${activeColor.border} ${activeColor.bg} ${activeColor.shadow}`
-          : "border-white/10 bg-white/5 hover:border-white/20 hover:bg-white/10"
-      )}
-    >
-      {selectedMode === mode && (
-        <span className={`absolute top-1 right-1 w-2 h-2 rounded-full ${activeColor.dot}`} />
-      )}
-      <p className="text-lg mb-0.5">{icon}</p>
-      <p className="text-[11px] sm:text-xs font-bold text-white leading-tight">{label}</p>
-    </button>
-  );
+  /* ── Mode card: icon, name and description always visible ── */
+  const modeCard = (mode: GameMode, icon: string, label: string, desc: string) => {
+    const selected = selectedMode === mode;
+    return (
+      <button
+        type="button"
+        role="radio"
+        aria-checked={selected}
+        onClick={() => setSelectedMode(mode)}
+        className={cn(
+          "flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          selected
+            ? "border-primary bg-primary/15"
+            : "border-border bg-secondary/40 hover:border-primary/40 hover:bg-secondary/70"
+        )}
+      >
+        <span className="mt-0.5 text-xl leading-none" aria-hidden="true">{icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-[15px] font-extrabold leading-tight text-foreground">{label}</span>
+          <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{desc}</span>
+        </span>
+        <span
+          aria-hidden="true"
+          className={cn(
+            "mt-1 grid h-4 w-4 flex-none place-items-center rounded-full border-2",
+            selected ? "border-primary" : "border-border"
+          )}
+        >
+          {selected && <span className="h-2 w-2 rounded-full bg-primary" />}
+        </span>
+      </button>
+    );
+  };
 
   /* ── Card toggle row helper ── */
   const CardToggleGroup = ({
@@ -278,16 +289,10 @@ export function GameLobby() {
     );
   };
 
-  return (
+  return withHero(
     <div className="max-w-sm mx-auto animate-float-in">
       <div
-        className="rounded-2xl p-6 space-y-4"
-        style={{
-          background: "rgba(255,255,255,0.04)",
-          backdropFilter: "blur(20px)",
-          border: "1px solid rgba(168,85,247,0.3)",
-          boxShadow: "0 0 30px rgba(168,85,247,0.15), inset 0 0 30px rgba(168,85,247,0.03)",
-        }}
+        className="rounded-2xl border border-border bg-card p-6 space-y-4"
       >
         {/* Section heading */}
         <div className="text-center mb-2">
@@ -324,10 +329,9 @@ export function GameLobby() {
               disabled={!playerName || !gameId}
               className={cn(
                 "w-full h-12 text-base font-bold rounded-xl transition-all duration-200",
-                "bg-gradient-to-r from-purple-600 to-pink-600",
-                "hover:from-purple-500 hover:to-pink-500",
+                "bg-primary text-primary-foreground hover:brightness-110",
                 "disabled:opacity-40 disabled:cursor-not-allowed",
-                "shadow-[0_0_15px_rgba(168,85,247,0.4)] hover:shadow-[0_0_25px_rgba(168,85,247,0.6)]"
+                "shadow-[0_8px_22px_rgba(139,92,246,0.35)]"
               )}
             >
               {t.joinGameBtn}
@@ -351,27 +355,11 @@ export function GameLobby() {
               <p className="text-xs text-purple-400 font-semibold tracking-widest uppercase text-center">
                 {t.gameMode}
               </p>
-              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                {modeBtn("classic", "🃏", t.modeClassic, {
-                  border: "border-purple-400", bg: "bg-purple-500/20", dot: "bg-purple-400",
-                  shadow: "shadow-[0_0_16px_rgba(168,85,247,0.4)]",
-                })}
-                {modeBtn("vengeance", "⚔️", t.modeVengeance, {
-                  border: "border-red-400", bg: "bg-red-500/20", dot: "bg-red-400",
-                  shadow: "shadow-[0_0_16px_rgba(239,68,68,0.4)]",
-                })}
-                {modeBtn("custom", "⚙️", t.modeCustom, {
-                  border: "border-amber-400", bg: "bg-amber-500/15", dot: "bg-amber-400",
-                  shadow: "shadow-[0_0_16px_rgba(245,158,11,0.35)]",
-                })}
+              <div role="radiogroup" aria-label={t.gameMode} className="flex flex-col gap-2">
+                {modeCard("classic", "🃏", t.modeClassic, t.modeClassicDesc)}
+                {modeCard("vengeance", "⚔️", t.modeVengeance, t.modeVengeanceDesc)}
+                {modeCard("custom", "⚙️", t.modeCustom, t.modeCustomDesc)}
               </div>
-              <p className="text-xs text-gray-400 leading-snug px-0.5">
-                {selectedMode === "classic"
-                  ? t.modeClassicDesc
-                  : selectedMode === "vengeance"
-                  ? t.modeVengeanceDesc
-                  : t.modeCustomDesc}
-              </p>
             </div>
 
             {/* ── Custom card picker ── */}
@@ -402,11 +390,7 @@ export function GameLobby() {
               disabled={!playerName}
               className={cn(
                 "w-full h-12 text-base font-bold rounded-xl transition-all duration-200",
-                selectedMode === "vengeance"
-                  ? "bg-gradient-to-r from-red-700 to-orange-600 hover:from-red-600 hover:to-orange-500 shadow-[0_0_15px_rgba(239,68,68,0.4)] hover:shadow-[0_0_25px_rgba(239,68,68,0.6)]"
-                  : selectedMode === "custom"
-                  ? "bg-gradient-to-r from-amber-700 to-yellow-600 hover:from-amber-600 hover:to-yellow-500 shadow-[0_0_15px_rgba(245,158,11,0.4)] hover:shadow-[0_0_25px_rgba(245,158,11,0.6)]"
-                  : "bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 shadow-[0_0_15px_rgba(168,85,247,0.4)] hover:shadow-[0_0_25px_rgba(168,85,247,0.6)]",
+                "bg-primary text-primary-foreground hover:brightness-110 shadow-[0_8px_22px_rgba(139,92,246,0.35)]",
                 "disabled:opacity-40 disabled:cursor-not-allowed"
               )}
             >

@@ -20,11 +20,18 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { PlayerInfo } from "@/components/ui/gamerInfo";
+import { PlayerInfo, PlayerAvatar } from "@/components/ui/gamerInfo";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { handleScoreCards } from "@/server/game-logic";
 import { PlayingCard } from "@/components/playing-card";
 import { cn } from "@/lib/utils";
 import { soundMappings, SoundKey } from "@/utils/soundMappings";
-import { BookOpen, Copy, Users, Volume1, Volume2, VolumeX } from "lucide-react";
+import { BookOpen, Copy, MoreHorizontal, Volume1, Volume2, VolumeX } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
 
 interface GameBoardProps {
@@ -38,7 +45,7 @@ export function GameBoard({
   socket,
   handleRestartGame,
 }: GameBoardProps) {
-  const { t } = useLanguage();
+  const { t, language, toggleLanguage } = useLanguage();
 
   const EVENT_CONFIG: Record<
     LastEvent["type"],
@@ -152,6 +159,17 @@ export function GameBoard({
     (player) => player.id === socket.id
   );
   const isCurrentPlayer = currentPlayer?.id === socket.id;
+  const rivals = gameState.players.filter((player) => player.id !== thisPlayer?.id);
+  const stopPoints = thisPlayer ? handleScoreCards(thisPlayer.cards) : 0;
+  const nextPlayer = (() => {
+    const total = gameState.players.length;
+    for (let step = 1; step < total; step++) {
+      const idx = (((gameState.currentPlayer + step * gameState.direction) % total) + total) % total;
+      const candidate = gameState.players[idx];
+      if (candidate.status !== "stop") return candidate;
+    }
+    return undefined;
+  })();
 
   // Detect lastEvent changes and trigger broadcast overlay
   useEffect(() => {
@@ -430,161 +448,177 @@ export function GameBoard({
       )}
 
       <div className="grid grid-cols-1 gap-3">
-        {/* Game Info Bar */}
-        <div
-          className="text-white rounded-2xl px-4 py-3"
-          style={{
-            background: "rgba(0,0,0,0.6)",
-            backdropFilter: "blur(12px)",
-            border: "1px solid rgba(255,255,255,0.08)",
-          }}
-        >
-          <div className="flex flex-wrap justify-between items-center gap-2">
-            <div className="flex items-center gap-3">
-              <span className="text-xs uppercase tracking-widest text-gray-500">{t.round}</span>
-              <span className="text-2xl font-black text-white">{gameState.round}</span>
-              {gameState.mode === "vengeance" ? (
-                <span className="text-xs font-black tracking-widest px-2 py-0.5 rounded-full bg-red-900/60 border border-red-500/50 text-red-300">
-                  ⚔️ {t.modeVengeanceBadge}
-                </span>
-              ) : gameState.mode === "custom" ? (
-                <span className="text-xs font-black tracking-widest px-2 py-0.5 rounded-full bg-amber-900/60 border border-amber-500/50 text-amber-300">
-                  ⚙️ {t.modeCustomBadge}
-                </span>
-              ) : (
-                <span className="text-xs font-black tracking-widest px-2 py-0.5 rounded-full bg-purple-900/40 border border-purple-500/30 text-purple-400">
-                  🃏 {t.modeClassicBadge}
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <div className="flex items-center gap-2">
-                <span className="text-xs uppercase tracking-widest text-gray-500">{t.room}</span>
-                <span className="font-mono text-green-400 font-bold tracking-widest text-sm">
-                  {gameState.id.toUpperCase()}
-                </span>
-              </div>
-              {(gameState.status === "waiting" || gameState.status === "ready") && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="text-purple-300 border-purple-500/50 hover:bg-purple-500/20 hover:text-purple-200 hover:border-purple-400 gap-1.5 text-xs"
-                  onClick={handleCopyInviteLink}
-                >
-                  <Copy className="w-3 h-3" />
-                  {t.invite}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  setVolumeState((prev: "full" | "low" | "muted") =>
-                    prev === "full" ? "low" : prev === "low" ? "muted" : "full"
-                  )
-                }
-                className={cn(
-                  "gap-1.5 text-xs transition-colors",
-                  volumeState === "full"
-                    ? "text-cyan-300 border-cyan-500/50 hover:bg-cyan-500/20 hover:text-cyan-200 hover:border-cyan-400"
-                    : volumeState === "low"
-                    ? "text-yellow-300 border-yellow-500/50 hover:bg-yellow-500/20 hover:text-yellow-200 hover:border-yellow-400"
-                    : "text-gray-500 border-gray-600/50 hover:bg-gray-700/30 hover:text-gray-300"
-                )}
-                title={
-                  volumeState === "full"
-                    ? "Lower volume"
-                    : volumeState === "low"
-                    ? "Mute sounds"
-                    : "Unmute sounds"
-                }
+        {/* Top bar: room, round, mode and the overflow menu */}
+        <div className="flex h-10 items-center gap-2">
+          <span className="inline-flex h-[30px] items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-2.5 text-xs text-muted-foreground">
+            {t.room}
+            <b className="font-display text-[13px] font-bold tracking-widest text-foreground">
+              {gameState.id.toUpperCase()}
+            </b>
+          </span>
+          <span className="inline-flex h-[30px] min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border border-border bg-card px-2.5 text-xs text-muted-foreground">
+            {t.round}
+            <b className="font-display text-[13px] font-bold text-foreground">{gameState.round}</b>
+            <span className="text-border">·</span>
+            <span aria-hidden="true">
+              {gameState.mode === "vengeance" ? "⚔️" : gameState.mode === "custom" ? "⚙️" : "🃏"}
+            </span>
+            <span className="hidden truncate sm:inline">
+              {gameState.mode === "vengeance"
+                ? t.modeVengeanceBadge
+                : gameState.mode === "custom"
+                ? t.modeCustomBadge
+                : t.modeClassicBadge}
+            </span>
+            <span className="sr-only sm:hidden">
+              {gameState.mode === "vengeance"
+                ? t.modeVengeanceBadge
+                : gameState.mode === "custom"
+                ? t.modeCustomBadge
+                : t.modeClassicBadge}
+            </span>
+          </span>
+          <span className="flex-1" />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={t.moreMenu}
+                className="grid h-[34px] w-[34px] place-items-center rounded-[10px] border border-border bg-card text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onSelect={handleCopyInviteLink} className="gap-2">
+                <Copy className="h-4 w-4" />
+                {t.invite}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={(e) => {
+                  e.preventDefault();
+                  setVolumeState((prev) => (prev === "full" ? "low" : prev === "low" ? "muted" : "full"));
+                }}
+                className="gap-2"
               >
                 {volumeState === "full" ? (
-                  <Volume2 className="w-3 h-3" />
+                  <Volume2 className="h-4 w-4" />
                 ) : volumeState === "low" ? (
-                  <Volume1 className="w-3 h-3" />
+                  <Volume1 className="h-4 w-4" />
                 ) : (
-                  <VolumeX className="w-3 h-3" />
+                  <VolumeX className="h-4 w-4" />
                 )}
                 {volumeState === "full" ? t.sound : volumeState === "low" ? t.volumeLow : t.muted}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setShowRules(true)}
-                className="text-purple-300 border-purple-500/50 hover:bg-purple-500/20 hover:text-purple-200 hover:border-purple-400 gap-1.5 text-xs"
-              >
-                <BookOpen className="w-3 h-3" />
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setShowRules(true)} className="gap-2">
+                <BookOpen className="h-4 w-4" />
                 {t.rules}
-              </Button>
-            </div>
-          </div>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={toggleLanguage} className="gap-2">
+                <span className="w-4 text-center text-base leading-none">{language === "en" ? "🇦🇷" : "🇺🇸"}</span>
+                {language === "en" ? "Español" : "English"}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
-        {/* My Player Hand */}
-        <PlayerInfo
-          key={thisPlayer?.id}
-          player={thisPlayer}
-          currentPlayer={currentPlayer}
-          handleClickCard={handlePlayCard}
-        />
+        {/* Whose turn is it */}
+        {currentPlayer && (
+          <div
+            className={cn(
+              "flex items-center gap-3 rounded-[14px] border px-3 py-2.5",
+              isCurrentPlayer
+                ? "border-primary/60 bg-gradient-to-r from-primary/25 to-primary/5"
+                : "border-border bg-card"
+            )}
+            role="status"
+            aria-live="polite"
+          >
+            <PlayerAvatar name={currentPlayer.name} ring />
+            <div className="min-w-0">
+              <div className="break-words font-display text-[17px] font-extrabold leading-tight">
+                {isCurrentPlayer ? t.turnYours : t.turnOf(currentPlayer.name)}
+              </div>
+              <div className="truncate text-xs text-muted-foreground">
+                {nextPlayer && nextPlayer.id !== currentPlayer.id
+                  ? t.turnNext(nextPlayer.id === thisPlayer?.id ? t.playerYou : nextPlayer.name)
+                  : t.deckLeft(gameState.deck.length)}
+              </div>
+            </div>
+          </div>
+        )}
 
-        {/* Other Players */}
-        <div className="flex flex-col gap-2">
-          {gameState.players
-            .filter((player) => player.id !== thisPlayer?.id)
-            .map((player) => (
+        {/* Rivals */}
+        {rivals.length > 0 && (
+          <div className={cn("grid gap-2", rivals.length === 1 ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-3")}>
+            {rivals.map((player) => (
               <PlayerInfo
                 key={player.id}
                 player={player}
                 currentPlayer={currentPlayer}
+                variant="seat"
                 isDisableCardsSelection
               />
             ))}
-        </div>
-
-        {/* Game Controls */}
-        <div className="flex flex-col items-center gap-3 mt-1">
-          <div className="flex w-full justify-center items-center gap-3 sm:gap-4">
-            <Button
-              onClick={handleDrawCard}
-              disabled={
-                !isCurrentPlayer ||
-                currentPlayer.lastDrawnCard?.type === "special" ||
-                isLoading
-              }
-              className={cn(
-                "h-12 flex-1 max-w-[200px] px-4 sm:px-8 text-base font-bold rounded-xl transition-all duration-200 whitespace-nowrap",
-                "bg-gradient-to-r from-cyan-500 to-blue-600",
-                "hover:from-cyan-400 hover:to-blue-500 hover:scale-105",
-                "shadow-[0_0_15px_rgba(6,182,212,0.4)] hover:shadow-[0_0_25px_rgba(6,182,212,0.6)]",
-                "disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:shadow-none"
-              )}
-            >
-              🃏 {t.draw} ({gameState.deck.length})
-            </Button>
-            <Button
-              onClick={handleStopDrawCard}
-              disabled={blockStopButton()}
-              className={cn(
-                "h-12 flex-1 max-w-[200px] px-4 sm:px-8 text-base font-bold rounded-xl transition-all duration-200 whitespace-nowrap",
-                "bg-gradient-to-r from-red-600 to-rose-600",
-                "hover:from-red-500 hover:to-rose-500 hover:scale-105",
-                "shadow-[0_0_15px_rgba(239,68,68,0.4)] hover:shadow-[0_0_25px_rgba(239,68,68,0.6)]",
-                "disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:shadow-none"
-              )}
-            >
-              🛑 {t.stop}
-            </Button>
           </div>
+        )}
 
-          {gameState.flipCount > 1 && (
-            <div className="flex items-center gap-2 animate-pulse">
-              <span className="text-orange-300 bg-orange-500/20 border border-orange-500/50 rounded-full px-4 py-1.5 text-sm font-bold">
-                🎴 {t.forceDraw}: {gameState.flipCount - 1} {t.remaining}
-              </span>
-            </div>
-          )}
+        {/* My hand */}
+        <PlayerInfo
+          key={thisPlayer?.id}
+          player={thisPlayer}
+          currentPlayer={currentPlayer}
+          variant="me"
+          stopPoints={stopPoints}
+          handleClickCard={handlePlayCard}
+        />
+
+        {gameState.flipCount > 1 && (
+          <div className="flex justify-center">
+            <span className="animate-pulse rounded-full border border-orange-500/50 bg-orange-500/15 px-4 py-1.5 text-sm font-bold text-orange-300">
+              🎴 {t.forceDraw}: {gameState.flipCount - 1} {t.remaining}
+            </span>
+          </div>
+        )}
+
+        {/* Actions: fixed to the bottom, within thumb reach */}
+        <div
+          className="sticky bottom-0 z-20 -mx-3 flex gap-2.5 sm:mx-auto sm:w-full sm:max-w-md sm:px-0 bg-gradient-to-b from-transparent to-background to-30% px-3 pb-3 pt-3"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}
+        >
+          <button
+            type="button"
+            onClick={handleStopDrawCard}
+            disabled={blockStopButton()}
+            className={cn(
+              "flex h-[52px] flex-1 flex-col items-center justify-center rounded-[14px] border-[1.5px] border-border bg-transparent",
+              "font-display text-base font-extrabold leading-none text-foreground transition-colors",
+              "hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            )}
+          >
+            {t.stop}
+            {stopPoints > 0 && (
+              <small className="mt-1 font-sans text-[11px] font-medium text-gold">{t.stopLockIn(stopPoints)}</small>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={handleDrawCard}
+            disabled={!isCurrentPlayer || currentPlayer?.lastDrawnCard?.type === "special" || isLoading}
+            className={cn(
+              "flex h-[52px] flex-[1.5] flex-col items-center justify-center rounded-[14px] bg-primary text-primary-foreground",
+              "font-display text-base font-extrabold leading-none shadow-[0_8px_22px_rgba(139,92,246,0.4)] transition-all",
+              "hover:brightness-110 active:scale-[0.98]",
+              "disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:brightness-100",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            )}
+          >
+            {t.draw}
+            <small className="mt-1 font-sans text-[11px] font-medium opacity-80">
+              {isCurrentPlayer ? t.deckLeft(gameState.deck.length) : t.waitingTurn}
+            </small>
+          </button>
         </div>
 
         <audio
