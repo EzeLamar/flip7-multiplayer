@@ -5,12 +5,12 @@ import { createServer } from "http";
 import { GameState, Card, Player, GameCustomConfig } from "@/lib/types";
 import {
   generateDeck,
-  handleDrawNumberCard,
-  handleDrawSpecialCard,
   handlePlaySpecialCard,
   handleScoreCards,
   getNextPlayerIndex,
   reshuffleDeck,
+  resolveDrawnCard,
+  completeJustOneMoreAfterPlay,
   SpecialCardCheckResult,
 } from "./game-logic";
 
@@ -245,10 +245,14 @@ io.on("connection", (socket) => {
         ? handleScoreCards(victim.cards)
         : undefined;
 
+    const pendingJustOneMoreBefore = !!currentPlayer.pendingJustOneMore;
+    const flipCountBefore = game.flipCount;
+
     currentPlayer.cards.pop();
 
     const specialResult: SpecialCardCheckResult = handlePlaySpecialCard(game, victimId, playedCard, targetCard, sourceCard);
     currentPlayer.lastDrawnCard = null;
+    completeJustOneMoreAfterPlay(game, currentPlayer, victimId, pendingJustOneMoreBefore, flipCountBefore);
 
     if (playedCard.value === "freeze") {
       game.lastEvent = { type: "freeze", targetName: victim?.name, sourceName: currentPlayer.name, pointsAdded: freezePointsAdded };
@@ -327,109 +331,7 @@ io.on("connection", (socket) => {
     const newCard = game.deck.pop()!;
     currentPlayer.lastDrawnCard = newCard;
 
-    const scoreBeforeDraw = currentPlayer.score;
-    switch (newCard.type) {
-      case "number":
-        callbackResponse.status = handleDrawNumberCard(
-          game,
-          currentPlayer,
-          newCard
-        );
-        if (callbackResponse.status === "flip7") {
-          game.lastEvent = { type: "flip7", targetName: currentPlayer.name, pointsAdded: currentPlayer.score - scoreBeforeDraw };
-          // End the round immediately for all still-active players
-          game.players.forEach((player) => {
-            if (player.status === "dealing") {
-              player.score += handleScoreCards(player.cards);
-              player.status = "stop";
-              player.secondChance = false;
-              player.pendingJustOneMore = false;
-            }
-          });
-          if (game.players.some((p) => p.score >= MAX_SCORE)) {
-            game.status = "finished";
-          }
-          game.currentPlayer = getNextPlayerIndex(game);
-        } else if (callbackResponse.status === "unlucky7") {
-          game.lastEvent = { type: "unlucky-seven", targetName: currentPlayer.name };
-          // Unlucky 7 clears number cards; card itself was already added in handleDrawNumberCard
-          // Pass turn normally
-          if (game.flipCount > 1) {
-            game.flipCount -= 1;
-            if (game.flipCount === 1) {
-              // Check pendingJustOneMore after forced draw completes
-              if (currentPlayer.pendingJustOneMore) {
-                currentPlayer.pendingJustOneMore = false;
-                currentPlayer.score += handleScoreCards(currentPlayer.cards);
-                currentPlayer.status = "stop";
-                if (currentPlayer.score >= MAX_SCORE) game.status = "finished";
-              }
-              game.currentPlayer = getNextPlayerIndex(game);
-            }
-          } else {
-            game.currentPlayer = getNextPlayerIndex(game);
-          }
-        } else if (callbackResponse.status === "duplicates") {
-          currentPlayer.pendingJustOneMore = false;
-          game.lastEvent = { type: "bust", targetName: currentPlayer.name };
-          // Player busted: pass turn
-          game.currentPlayer = getNextPlayerIndex(game);
-        } else if (game.flipCount > 1) {
-          // Inside a Flip Three/Four/JustOneMore sequence: decrement counter
-          game.flipCount -= 1;
-          if (game.flipCount === 1) {
-            // Forced draw sequence complete — check if Just One More auto-stop applies
-            if (currentPlayer.pendingJustOneMore) {
-              currentPlayer.pendingJustOneMore = false;
-              currentPlayer.score += handleScoreCards(currentPlayer.cards);
-              currentPlayer.status = "stop";
-              if (currentPlayer.score >= MAX_SCORE) game.status = "finished";
-            }
-            game.currentPlayer = getNextPlayerIndex(game);
-          }
-        } else {
-          // Normal draw (including useSecondChance): one card per turn, pass turn
-          game.currentPlayer = getNextPlayerIndex(game);
-        }
-        break;
-      case "modifier":
-        if (game.flipCount > 1) {
-          game.flipCount -= 1;
-          if (game.flipCount === 1) {
-            if (currentPlayer.pendingJustOneMore) {
-              currentPlayer.pendingJustOneMore = false;
-              currentPlayer.score += handleScoreCards(currentPlayer.cards);
-              currentPlayer.status = "stop";
-              if (currentPlayer.score >= MAX_SCORE) game.status = "finished";
-            }
-            game.currentPlayer = getNextPlayerIndex(game);
-          }
-        } else {
-          // Normal draw: one card per turn, pass turn
-          game.currentPlayer = getNextPlayerIndex(game);
-        }
-        break;
-      case "special":
-        handleDrawSpecialCard(currentPlayer, newCard);
-        if (game.flipCount > 1) {
-          game.flipCount -= 1;
-          if (game.flipCount === 1) {
-            if (currentPlayer.pendingJustOneMore) {
-              currentPlayer.pendingJustOneMore = false;
-              currentPlayer.score += handleScoreCards(currentPlayer.cards);
-              currentPlayer.status = "stop";
-              if (currentPlayer.score >= MAX_SCORE) game.status = "finished";
-            }
-            game.currentPlayer = getNextPlayerIndex(game);
-          }
-        }
-        callbackResponse.status = "special";
-        break;
-      default:
-        break;
-    }
-
-    currentPlayer.cards.push(newCard);
+    callbackResponse.status = resolveDrawnCard(game, currentPlayer, newCard);
 
     io.to(gameId).emit("gameStateUpdated", { gameState: game });
     checkGameOver(io, gameId, game);
