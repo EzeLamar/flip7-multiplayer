@@ -31,6 +31,21 @@ const io = new Server(httpServer, {
 
 const games = new Map<string, GameState>();
 
+// Secret per-player tokens, kept server-side only (never sent in gameState).
+// They let a player whose socket dropped (e.g. a phone app suspended while sharing
+// the invite link) come back with a new socket.id and keep their seat.
+const playerTokens = new Map<string, Map<string, Player>>();
+
+function registerToken(gameId: string, token: unknown, player: Player) {
+  if (typeof token !== "string" || token.length === 0 || token.length > 100) return;
+  let byToken = playerTokens.get(gameId);
+  if (!byToken) {
+    byToken = new Map();
+    playerTokens.set(gameId, byToken);
+  }
+  byToken.set(token, player);
+}
+
 function checkGameOver(io: Server, gameId: string, game: GameState) {
   if (
     game.status === "finished" &&
@@ -46,10 +61,11 @@ function checkGameOver(io: Server, gameId: string, game: GameState) {
 io.on("connection", (socket) => {
   console.log("Client connected:", socket.id);
 
-  socket.on("createGame", ({ playerName, mode, customConfig }: {
+  socket.on("createGame", ({ playerName, mode, customConfig, token }: {
     playerName: string;
     mode: "classic" | "vengeance" | "custom";
     customConfig?: GameCustomConfig;
+    token?: string;
   }) => {
     const gameId = Math.random().toString(36).substring(2, 8);
     const player: Player = {
@@ -79,11 +95,12 @@ io.on("connection", (socket) => {
     };
 
     games.set(gameId, gameState);
+    registerToken(gameId, token, player);
     socket.join(gameId);
     socket.emit("gameCreated", { gameId, gameState });
   });
 
-  socket.on("joinGame", ({ gameId, playerName }) => {
+  socket.on("joinGame", ({ gameId, playerName, token }) => {
     const game = games.get(gameId);
     if (!game) {
       socket.emit("error", "Game not found");
@@ -106,6 +123,7 @@ io.on("connection", (socket) => {
     };
 
     game.players.push(player);
+    registerToken(gameId, token, player);
     socket.join(gameId);
     // io.to(gameId).emit("playerJoined", { gameState: game });
 
@@ -121,6 +139,19 @@ io.on("connection", (socket) => {
     };
 
     io.to(gameId).emit("gameStateUpdated", { gameState: updatedGameState });
+  });
+
+  // A player whose socket dropped and reconnected re-binds its seat to the new socket id.
+  socket.on("rejoinGame", ({ gameId, token }: { gameId: string; token: string }) => {
+    const game = games.get(gameId);
+    const player = playerTokens.get(gameId)?.get(token);
+    if (!game || !player || !game.players.includes(player)) {
+      socket.emit("error", "Game not found");
+      return;
+    }
+    player.id = socket.id;
+    socket.join(gameId);
+    io.to(gameId).emit("gameStateUpdated", { gameState: game });
   });
 
   socket.on("startGame", (gameId: string) => {
